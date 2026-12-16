@@ -6,7 +6,7 @@ import { worker } from './mocks/browser'
 
 async function bootstrap() {
   await worker.start({
-    onUnhandledFrame: 'bypass',
+    onUnhandledRequest: 'bypass',
   })
 
   createRoot(document.getElementById('root')!).render(

@@ -7,7 +7,7 @@ import { server } from '../mocks/server'
 
 beforeAll(() => {
   resetMockNetworkConfig({ delayMs: 0, errorMode: 'none' })
-  server.listen({ onUnhandledFrame: 'error' })
+  server.listen({ onUnhandledRequest: 'error' })
 })
 
 afterEach(() => {
