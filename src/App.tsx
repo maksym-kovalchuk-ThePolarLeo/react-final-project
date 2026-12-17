@@ -3,7 +3,7 @@ import { RouterProvider } from 'react-router'
 import { queryClient } from './queries/queryClient'
 import { router } from './router'
 
-export function App() {
+export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
