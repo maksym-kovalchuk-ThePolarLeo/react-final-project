@@ -220,7 +220,6 @@ export function CytoscapeGraph({
       elements: [],
       minZoom: 0.25,
       maxZoom: 2.5,
-      wheelSensitivity: 0.2,
     })
 
     cyRef.current = cy

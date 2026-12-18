@@ -14,22 +14,33 @@ interface ErrorStateProps {
   title?: string
   message: string
   onRetry?: () => void
+  action?: ReactNode
 }
 
-export function ErrorState({ title = 'Something went wrong', message, onRetry }: ErrorStateProps) {
+export function ErrorState({
+  title = 'Something went wrong',
+  message,
+  onRetry,
+  action,
+}: ErrorStateProps) {
   return (
     <div className="flex flex-col gap-4" role="alert">
-      <div className="bg-red-100 dark:bg-red-900 rounded-lg p-4">
-        {title && <h2 className="text-red-800 dark:text-red-100">{title}</h2>}
-        <p className="text-red-800 dark:text-red-100">{message}</p>
-        {onRetry && (
-          <button
-            type="button"
-            onClick={onRetry}
-            className="mt-2 bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 rounded"
-          >
-            Retry
-          </button>
+      <div className="rounded-lg bg-red-100 p-4 dark:bg-red-900">
+        {title && <h2 className="font-semibold text-red-800 dark:text-red-100">{title}</h2>}
+        <p className="mt-1 text-sm text-red-800 dark:text-red-100">{message}</p>
+        {(onRetry || action) && (
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            {onRetry && (
+              <button
+                type="button"
+                onClick={onRetry}
+                className="rounded bg-red-500 px-4 py-2 text-sm font-bold text-white hover:bg-red-600"
+              >
+                Retry
+              </button>
+            )}
+            {action}
+          </div>
         )}
       </div>
     </div>
