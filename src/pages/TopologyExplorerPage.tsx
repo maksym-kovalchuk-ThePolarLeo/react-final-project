@@ -6,6 +6,7 @@ import {
   ExternalLink,
   Pin,
   PinOff,
+  Plus,
   RotateCcw,
   Search,
   Sparkles,
@@ -16,11 +17,14 @@ import { CATEGORY_META } from '../components/graph/categoryMeta'
 import { CytoscapeGraph } from '../components/graph/CytoscapeGraph'
 import { Inspector } from '../components/inspector/Inspector'
 import { EmptyState, ErrorState, PageSkeleton } from '../components/ui/StateViews'
+import type * as DTO from '../domain/dtos'
 import { NODE_CATEGORIES } from '../domain/types'
+import { NodeForm } from '../forms/NodeForm'
 import { useDebouncedValue } from '../hooks/useDebouncedValue'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
+import { useToggle } from '../hooks/useToggle'
 import { cn } from '../lib/cn'
-import { useEdgesQuery, useNodesQuery } from '../queries/useGraphQueries'
+import { useCreateNodeMutation, useEdgesQuery, useNodesQuery } from '../queries/useGraphQueries'
 import { GRAPH_LAYOUTS, type GraphLayout } from '../store/uiSlice'
 import { useAppStore } from '../store/useAppStore'
 
@@ -37,6 +41,7 @@ export function TopologyExplorerPage() {
 
   const nodesQuery = useNodesQuery()
   const edgesQuery = useEdgesQuery()
+  const createNodeMutation = useCreateNodeMutation()
 
   const theme = useAppStore((state) => state.theme)
   const graphLayout = useAppStore((state) => state.graphLayout)
@@ -54,6 +59,8 @@ export function TopologyExplorerPage() {
   const debouncedSearch = useDebouncedValue(searchQuery, 200)
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null)
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null)
+  const newNodeToggle = useToggle(false)
+  const [createNodeError, setCreateNodeError] = useState<string | null>(null)
 
   if (nodesQuery.isPending || edgesQuery.isPending) {
     return <PageSkeleton />
@@ -126,16 +133,68 @@ export function TopologyExplorerPage() {
     })
   }
 
+  const handleCreateNode = async (input: DTO.CreateNodeInput) => {
+    setCreateNodeError(null)
+    try {
+      const created = await createNodeMutation.mutateAsync(input)
+      newNodeToggle.setFalse()
+      setSelectedNodeId(created.id)
+      addToast({
+        type: 'success',
+        title: `Created "${created.label}"`,
+        message: 'New entity added to the knowledge graph.',
+      })
+    } catch (error) {
+      setCreateNodeError(error instanceof Error ? error.message : 'Failed to create node.')
+    }
+  }
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-          Topology Explorer
-        </h1>
-        <p className="text-sm text-slate-600 dark:text-slate-400">
-          Explore entities, relations, and structural neighborhoods across the knowledge graph.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+            Topology Explorer
+          </h1>
+          <p className="text-sm text-slate-600 dark:text-slate-400">
+            Explore entities, relations, and structural neighborhoods across the knowledge graph.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          aria-expanded={newNodeToggle.value}
+          onClick={() => {
+            setCreateNodeError(null)
+            newNodeToggle.toggle()
+          }}
+          className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-700"
+        >
+          <Plus className="h-4 w-4" aria-hidden="true" />
+          <span>New Node</span>
+        </button>
       </div>
+
+      {newNodeToggle.value && (
+        <section
+          aria-label="Create new node"
+          className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900"
+        >
+          <h2 className="mb-4 text-base font-semibold text-slate-900 dark:text-slate-100">
+            Create New Node
+          </h2>
+          <NodeForm
+            onSubmit={handleCreateNode}
+            isSubmitting={createNodeMutation.isPending}
+            serverError={createNodeError}
+            submitLabel="Create Node"
+            onCancel={() => {
+              setCreateNodeError(null)
+              newNodeToggle.setFalse()
+            }}
+          />
+        </section>
+      )}
 
       {/* Filter & Graph Controls Toolbar */}
       <section
@@ -163,7 +222,11 @@ export function TopologyExplorerPage() {
 
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative">
+              <label htmlFor="graph-layout-select" className="sr-only">
+                Graph layout
+              </label>
               <select
+                id="graph-layout-select"
                 aria-label="Graph layout"
                 value={graphLayout}
                 onChange={(event) => setGraphLayout(event.target.value as GraphLayout)}
