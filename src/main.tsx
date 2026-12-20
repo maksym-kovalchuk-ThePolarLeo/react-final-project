@@ -2,19 +2,19 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App'
-import { startMockWorker } from './mocks/browser'
+import { reactivateMockWorker, startMockWorker } from './mocks/browser'
 import { registerMockWorkerRecovery } from './api/httpClient'
 
 const SW_RELOAD_KEY = 'msw-sw-reloaded'
 
 async function bootstrap() {
-  await startMockWorker(false)
+  await startMockWorker()
 
-  registerMockWorkerRecovery(() => startMockWorker(true))
+  registerMockWorkerRecovery(reactivateMockWorker)
 
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {
-      void startMockWorker(true)
+      void reactivateMockWorker()
     }
   })
 
