@@ -20,7 +20,17 @@ interface RequestOptions {
   signal?: AbortSignal
 }
 
-export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+let mockRecoveryHandler: (() => Promise<unknown>) | null = null
+
+export function registerMockWorkerRecovery(handler: () => Promise<unknown>) {
+  mockRecoveryHandler = handler
+}
+
+export async function request<T>(
+  path: string,
+  options: RequestOptions = {},
+  allowRecovery = true,
+): Promise<T> {
   const { method = 'GET', body, signal } = options
 
   const response = await fetch(path, {
@@ -47,6 +57,11 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
 
   const contentType = response.headers.get('content-type') ?? ''
   if (!contentType.includes('application/json')) {
+    if (allowRecovery && mockRecoveryHandler) {
+      await mockRecoveryHandler()
+      return request(path, options, false)
+    }
+
     throw new ApiError(503, {
       code: 'MOCK_WORKER_INACTIVE',
       message: 'Mock API worker is not active for this tab. Please reload the page normally.',

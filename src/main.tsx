@@ -2,14 +2,20 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App'
-import { worker } from './mocks/browser'
+import { startMockWorker } from './mocks/browser'
+import { registerMockWorkerRecovery } from './api/httpClient'
 
 const SW_RELOAD_KEY = 'msw-sw-reloaded'
 
 async function bootstrap() {
-  await worker.start({
-    serviceWorker: { url: '/mockServiceWorker.js' },
-    onUnhandledRequest: 'bypass',
+  await startMockWorker(false)
+
+  registerMockWorkerRecovery(() => startMockWorker(true))
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      void startMockWorker(true)
+    }
   })
 
   if ('serviceWorker' in navigator && !navigator.serviceWorker.controller) {
