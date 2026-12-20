@@ -152,7 +152,7 @@ export function AuditGapCard({
               type="button"
               disabled={isResolving}
               onClick={() => onResolve(gap.id, 'approved')}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold text-white transition-colors bg-emerald-700 hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60"
             >
               <Check className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{isResolving ? 'Saving...' : 'Approve'}</span>

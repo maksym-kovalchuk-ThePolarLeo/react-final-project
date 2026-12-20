@@ -10,7 +10,7 @@ import { ToastContainer } from './ToastContainer'
 
 const navLinkClassName = ({ isActive }: { isActive: boolean }) =>
   cn(
-    'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors',
+    'inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium whitespace-nowrap transition-colors sm:text-sm md:flex-none md:px-3',
     isActive
       ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300'
       : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-slate-100',
@@ -45,53 +45,47 @@ export function AppLayout() {
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100">
-      <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-indigo-600 focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white focus:shadow-lg"
-      >
-        Skip to main content
-      </a>
-
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur-sm dark:border-slate-800 dark:bg-slate-900/90">
-        <div className="mx-auto flex h-14 w-full max-w-7xl items-center justify-between gap-4 px-4">
-          <div className="flex items-center gap-6">
-            <Link
-              to="/"
-              className="inline-flex items-center gap-2 text-base font-bold tracking-tight text-slate-900 dark:text-slate-100"
-            >
-              <Network
-                className="h-5 w-5 text-indigo-600 dark:text-indigo-400"
-                aria-hidden="true"
-              />
-              <span>GraphRAG Studio</span>
-            </Link>
+        <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-x-3 px-3 sm:px-4 md:h-14 md:flex-nowrap md:gap-x-4">
+          <Link
+            to="/"
+            className="order-1 inline-flex shrink-0 items-center gap-1.5 py-3 text-sm font-bold tracking-tight whitespace-nowrap text-slate-900 sm:gap-2 sm:text-base md:py-0 dark:text-slate-100"
+          >
+            <Network
+              className="h-5 w-5 shrink-0 text-indigo-600 dark:text-indigo-400"
+              aria-hidden="true"
+            />
+            <span>GraphRAG Studio</span>
+          </Link>
 
-            <nav aria-label="Main navigation" className="flex items-center gap-1">
-              <NavLink to="/" end className={navLinkClassName}>
-                Explorer
-              </NavLink>
-              <NavLink to="/facts" className={navLinkClassName}>
-                Facts
-              </NavLink>
-              <NavLink to="/audit" className={navLinkClassName}>
-                <span>Audit</span>
-                {pendingAuditCount > 0 && (
-                  <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-amber-500 px-1.5 py-0.5 text-xs font-semibold leading-none text-white dark:bg-amber-600">
-                    {pendingAuditCount}
-                  </span>
-                )}
-              </NavLink>
-              <NavLink to="/query" className={navLinkClassName}>
-                Query
-              </NavLink>
-            </nav>
-          </div>
+          <nav
+            aria-label="Main navigation"
+            className="order-3 flex w-full items-center gap-1 border-t border-slate-100 py-1.5 md:order-2 md:mr-auto md:ml-2 md:w-auto md:border-t-0 md:py-0 dark:border-slate-800"
+          >
+            <NavLink to="/" end className={navLinkClassName}>
+              Explorer
+            </NavLink>
+            <NavLink to="/facts" className={navLinkClassName}>
+              Facts
+            </NavLink>
+            <NavLink to="/audit" className={navLinkClassName}>
+              <span>Audit</span>
+              {pendingAuditCount > 0 && (
+                <span className="inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-xs font-semibold leading-none bg-amber-700 text-white dark:bg-amber-400 dark:text-slate-950">
+                  {pendingAuditCount}
+                </span>
+              )}
+            </NavLink>
+            <NavLink to="/query" className={navLinkClassName}>
+              Query
+            </NavLink>
+          </nav>
 
-          <div className="flex items-center gap-2">
+          <div className="order-2 flex shrink-0 items-center gap-1.5 py-2.5 sm:gap-2 md:order-3 md:py-0">
             <div
               title="Pinned context items"
               aria-label={`Pinned context items: ${pinnedCount}`}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-xs font-medium text-slate-700 sm:px-2.5 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
             >
               <Pin
                 className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400"

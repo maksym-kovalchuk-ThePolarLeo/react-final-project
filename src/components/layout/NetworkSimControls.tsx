@@ -50,7 +50,6 @@ export function NetworkSimControls() {
         onClick={toggle}
         aria-expanded={isOpen}
         aria-haspopup="dialog"
-        aria-label="Network simulation controls"
         className={cn(
           'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors',
           hasErrorSimulation
@@ -59,7 +58,7 @@ export function NetworkSimControls() {
         )}
       >
         <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-        <span className="hidden sm:inline">Net Sim</span>
+        <span className="sr-only sm:not-sr-only">Net Sim</span>
         {hasErrorSimulation && (
           <span className="rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white">
             {mockErrorMode}
@@ -71,7 +70,7 @@ export function NetworkSimControls() {
         <div
           role="dialog"
           aria-label="Mock network settings"
-          className="absolute right-0 z-40 mt-2 w-64 rounded-xl border border-slate-200 bg-white p-4 shadow-xl dark:border-slate-700 dark:bg-slate-900"
+          className="absolute right-0 z-40 mt-2 w-64 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-200 bg-white p-4 shadow-xl dark:border-slate-700 dark:bg-slate-900"
         >
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-xs font-semibold tracking-wide text-slate-700 uppercase dark:text-slate-200">
