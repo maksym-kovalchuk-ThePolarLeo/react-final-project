@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { ChevronDown, RotateCcw, Search, Tag } from 'lucide-react'
 import { NODE_CATEGORIES } from '../../domain/types'
 import { cn } from '../../lib/cn'
@@ -19,7 +20,7 @@ export interface TopologyToolbarProps {
   onResetFilters: () => void
 }
 
-export function TopologyToolbar({
+export const TopologyToolbar = memo(function TopologyToolbar({
   searchQuery,
   onSearchChange,
   onResetFilters,
@@ -139,4 +140,4 @@ export function TopologyToolbar({
       </div>
     </section>
   )
-}
+})

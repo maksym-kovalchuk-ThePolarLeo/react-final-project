@@ -1,3 +1,4 @@
+import { memo, useMemo } from 'react'
 import { ArrowLeft, ArrowRight, ExternalLink, Pin, PinOff, Sparkles } from 'lucide-react'
 import { Link } from 'react-router'
 import type { GraphEdge, GraphNode } from '../../domain/entities'
@@ -14,7 +15,7 @@ export interface NodeInspectorPanelProps {
   onClose: () => void
 }
 
-export function NodeInspectorPanel({
+export const NodeInspectorPanel = memo(function NodeInspectorPanel({
   selectedNode,
   nodesById,
   edges,
@@ -24,6 +25,22 @@ export function NodeInspectorPanel({
   const pinnedNodeIds = useAppStore((state) => state.pinnedNodeIds)
   const togglePinNode = useAppStore((state) => state.togglePinNode)
   const addToast = useAppStore((state) => state.addToast)
+
+  const pinnedNodes = useMemo(
+    () =>
+      pinnedNodeIds
+        .map((id) => nodesById.get(id))
+        .filter((node): node is GraphNode => node !== undefined),
+    [pinnedNodeIds, nodesById],
+  )
+
+  const connectedEdges = useMemo(
+    () =>
+      selectedNode
+        ? edges.filter((edge) => edge.source === selectedNode.id || edge.target === selectedNode.id)
+        : [],
+    [edges, selectedNode],
+  )
 
   const handleTogglePin = (nodeId: string, label: string) => {
     const wasPinned = pinnedNodeIds.includes(nodeId)
@@ -36,10 +53,6 @@ export function NodeInspectorPanel({
   }
 
   if (!selectedNode) {
-    const pinnedNodes = pinnedNodeIds
-      .map((id) => nodesById.get(id))
-      .filter((node) => node !== undefined)
-
     return (
       <Inspector className="lg:sticky lg:top-20">
         <Inspector.Header
@@ -99,9 +112,6 @@ export function NodeInspectorPanel({
 
   const meta = CATEGORY_META[selectedNode.category]
   const isPinned = pinnedNodeIds.includes(selectedNode.id)
-  const connectedEdges = edges.filter(
-    (edge) => edge.source === selectedNode.id || edge.target === selectedNode.id,
-  )
 
   return (
     <Inspector onClose={onClose} className="lg:sticky lg:top-20">
@@ -231,4 +241,4 @@ export function NodeInspectorPanel({
       </Inspector.Actions>
     </Inspector>
   )
-}
+})

@@ -58,7 +58,7 @@ function InspectorHeader({ title, subtitle, badge }: InspectorHeaderProps) {
           {title}
         </h2>
         {badge && <div className="flex items-center gap-2">{badge}</div>}
-        {subtitle && <p className="text-sm text-slate-500">{subtitle}</p>}
+        {subtitle && <p className="text-sm text-slate-600 dark:text-slate-400">{subtitle}</p>}
       </div>
       {onClose && (
         <button
