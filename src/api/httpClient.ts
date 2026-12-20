@@ -45,5 +45,13 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     throw new ApiError(response.status, errorBody)
   }
 
+  const contentType = response.headers.get('content-type') ?? ''
+  if (!contentType.includes('application/json')) {
+    throw new ApiError(503, {
+      code: 'MOCK_WORKER_INACTIVE',
+      message: 'Mock API worker is not active for this tab. Please reload the page normally.',
+    })
+  }
+
   return (await response.json()) as T
 }
