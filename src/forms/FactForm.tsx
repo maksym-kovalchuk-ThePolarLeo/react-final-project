@@ -199,7 +199,7 @@ export function FactForm({
                   type="checkbox"
                   value={node.id}
                   aria-invalid={Boolean(errors.nodeIds)}
-                  className="h-3.5 w-3.5 shrink-0 rounded border-slate-300 text-indigo-600 focus:ring-2 focus:ring-indigo-500/30 dark:border-slate-600 dark:bg-slate-800"
+                  className="h-3.5 w-3.5 shrink-0 rounded accent-indigo-600 dark:accent-indigo-500 border-slate-300 text-indigo-600 focus:ring-2 focus:ring-indigo-500/30 dark:border-slate-600 dark:bg-slate-800"
                   {...register('nodeIds')}
                 />
                 <span

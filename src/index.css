@@ -2,6 +2,23 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-slate-300) transparent;
+}
+
+:root {
+  color-scheme: light;
+}
+
+.dark {
+  color-scheme: dark;
+}
+
+.dark * {
+  scrollbar-color: var(--color-slate-700) transparent;
+}
+
 @supports (appearance: base-select) {
   .custom-select,
   .custom-select::picker(select) {
