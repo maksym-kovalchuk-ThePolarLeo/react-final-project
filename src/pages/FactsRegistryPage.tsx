@@ -1,14 +1,18 @@
-import { useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { Plus, RotateCcw } from 'lucide-react'
 import { CreateFactPanel } from '../components/facts/CreateFactPanel'
 import { FactInspectorPanel } from '../components/facts/FactInspectorPanel'
 import { FactList } from '../components/facts/FactList'
 import { FactsToolbar } from '../components/facts/FactsToolbar'
 import { EmptyState, ErrorState, PageSkeleton } from '../components/ui/StateViews'
+import type { EvidenceFact, GraphNode } from '../domain/entities'
 import { useDebouncedValue } from '../hooks/useDebouncedValue'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useToggle } from '../hooks/useToggle'
 import { useFactsQuery, useNodesQuery } from '../queries/useGraphQueries'
+
+const EMPTY_FACTS: EvidenceFact[] = []
+const EMPTY_NODES: GraphNode[] = []
 
 export function FactsRegistryPage() {
   useDocumentTitle('Facts Registry')
@@ -18,19 +22,71 @@ export function FactsRegistryPage() {
   const [selectedSource, setSelectedSource] = useState('')
   const [selectedNodeId, setSelectedNodeId] = useState('')
   const [selectedFactId, setSelectedFactId] = useState<string | null>(null)
-  const newFactToggle = useToggle(false)
+  const {
+    value: isCreatingFact,
+    toggle: toggleCreateFact,
+    setFalse: closeCreateFact,
+  } = useToggle(false)
 
-  const serverFilters =
-    selectedSource || selectedNodeId
-      ? {
-          sourceTitle: selectedSource || undefined,
-          nodeId: selectedNodeId || undefined,
-        }
-      : undefined
+  const serverFilters = useMemo(
+    () =>
+      selectedSource || selectedNodeId
+        ? {
+            sourceTitle: selectedSource || undefined,
+            nodeId: selectedNodeId || undefined,
+          }
+        : undefined,
+    [selectedSource, selectedNodeId],
+  )
 
   const allFactsQuery = useFactsQuery()
   const factsQuery = useFactsQuery(serverFilters)
   const nodesQuery = useNodesQuery()
+
+  const allFacts = allFactsQuery.data ?? EMPTY_FACTS
+  const serverFilteredFacts = factsQuery.data ?? EMPTY_FACTS
+  const nodes = nodesQuery.data ?? EMPTY_NODES
+
+  const nodesById = useMemo(() => new Map(nodes.map((node) => [node.id, node])), [nodes])
+
+  const sources = useMemo(
+    () => [...new Set(allFacts.map((fact) => fact.sourceTitle))].sort((a, b) => a.localeCompare(b)),
+    [allFacts],
+  )
+
+  const visibleFacts = useMemo(() => {
+    const normalizedSearch = debouncedSearch.trim().toLowerCase()
+    if (!normalizedSearch) return serverFilteredFacts
+
+    return serverFilteredFacts.filter(
+      (fact) =>
+        fact.statement.toLowerCase().includes(normalizedSearch) ||
+        fact.rawExcerpt.toLowerCase().includes(normalizedSearch),
+    )
+  }, [serverFilteredFacts, debouncedSearch])
+
+  const selectedFact = useMemo(
+    () => (selectedFactId ? (allFacts.find((fact) => fact.id === selectedFactId) ?? null) : null),
+    [allFacts, selectedFactId],
+  )
+
+  const handleResetFilters = useCallback(() => {
+    setSearchQuery('')
+    setSelectedSource('')
+    setSelectedNodeId('')
+  }, [])
+
+  const handleClearSelectedFact = useCallback(() => {
+    setSelectedFactId(null)
+  }, [])
+
+  const handleFactCreated = useCallback(
+    (factId: string) => {
+      closeCreateFact()
+      setSelectedFactId(factId)
+    },
+    [closeCreateFact],
+  )
 
   if (allFactsQuery.isPending || nodesQuery.isPending) {
     return <PageSkeleton />
@@ -53,33 +109,6 @@ export function FactsRegistryPage() {
     )
   }
 
-  const allFacts = allFactsQuery.data
-  const nodes = nodesQuery.data
-  const nodesById = new Map(nodes.map((node) => [node.id, node]))
-  const sources = [...new Set(allFacts.map((fact) => fact.sourceTitle))].sort((a, b) =>
-    a.localeCompare(b),
-  )
-
-  const normalizedSearch = debouncedSearch.trim().toLowerCase()
-  const serverFilteredFacts = factsQuery.data ?? []
-  const visibleFacts = normalizedSearch
-    ? serverFilteredFacts.filter(
-        (fact) =>
-          fact.statement.toLowerCase().includes(normalizedSearch) ||
-          fact.rawExcerpt.toLowerCase().includes(normalizedSearch),
-      )
-    : serverFilteredFacts
-
-  const selectedFact = selectedFactId
-    ? (allFacts.find((fact) => fact.id === selectedFactId) ?? null)
-    : null
-
-  const handleResetFilters = () => {
-    setSearchQuery('')
-    setSelectedSource('')
-    setSelectedNodeId('')
-  }
-
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -94,8 +123,8 @@ export function FactsRegistryPage() {
 
         <button
           type="button"
-          aria-expanded={newFactToggle.value}
-          onClick={newFactToggle.toggle}
+          aria-expanded={isCreatingFact}
+          onClick={toggleCreateFact}
           className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-700"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
@@ -103,14 +132,11 @@ export function FactsRegistryPage() {
         </button>
       </div>
 
-      {newFactToggle.value && (
+      {isCreatingFact && (
         <CreateFactPanel
           availableNodes={nodes}
-          onCreated={(factId) => {
-            newFactToggle.setFalse()
-            setSelectedFactId(factId)
-          }}
-          onCancel={newFactToggle.setFalse}
+          onCreated={handleFactCreated}
+          onCancel={closeCreateFact}
         />
       )}
 
@@ -173,8 +199,8 @@ export function FactsRegistryPage() {
             availableNodes={nodes}
             nodesById={nodesById}
             onSelectFact={setSelectedFactId}
-            onClose={() => setSelectedFactId(null)}
-            onDeleted={() => setSelectedFactId(null)}
+            onClose={handleClearSelectedFact}
+            onDeleted={handleClearSelectedFact}
           />
         </div>
       </div>

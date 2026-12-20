@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { memo, useEffect, useRef } from 'react'
 import cytoscape, {
   type Core,
   type ElementDefinition,
@@ -180,7 +180,7 @@ function buildStylesheet(theme: ThemeMode, showEdgeLabels: boolean): StylesheetC
   ]
 }
 
-export function CytoscapeGraph({
+export const CytoscapeGraph = memo(function CytoscapeGraph({
   nodes,
   edges,
   layout,
@@ -453,4 +453,4 @@ export function CytoscapeGraph({
       </div>
     </div>
   )
-}
+})

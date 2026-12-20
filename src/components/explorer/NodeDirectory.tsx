@@ -1,3 +1,4 @@
+import { memo, useMemo } from 'react'
 import { Pin } from 'lucide-react'
 import type { GraphEdge, GraphNode } from '../../domain/entities'
 import { cn } from '../../lib/cn'
@@ -11,8 +12,22 @@ export interface NodeDirectoryProps {
   onSelectNode: (nodeId: string) => void
 }
 
-export function NodeDirectory({ nodes, edges, selectedNodeId, onSelectNode }: NodeDirectoryProps) {
+export const NodeDirectory = memo(function NodeDirectory({
+  nodes,
+  edges,
+  selectedNodeId,
+  onSelectNode,
+}: NodeDirectoryProps) {
   const pinnedNodeIds = useAppStore((state) => state.pinnedNodeIds)
+
+  const connectionCounts = useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const edge of edges) {
+      counts.set(edge.source, (counts.get(edge.source) ?? 0) + 1)
+      counts.set(edge.target, (counts.get(edge.target) ?? 0) + 1)
+    }
+    return counts
+  }, [edges])
 
   return (
     <section
@@ -25,9 +40,7 @@ export function NodeDirectory({ nodes, edges, selectedNodeId, onSelectNode }: No
       <ul className="grid gap-2 sm:grid-cols-2">
         {nodes.map((node) => {
           const meta = CATEGORY_META[node.category]
-          const connectionCount = edges.filter(
-            (edge) => edge.source === node.id || edge.target === node.id,
-          ).length
+          const connectionCount = connectionCounts.get(node.id) ?? 0
           const isSelected = selectedNodeId === node.id
           const isPinned = pinnedNodeIds.includes(node.id)
 
@@ -77,4 +90,4 @@ export function NodeDirectory({ nodes, edges, selectedNodeId, onSelectNode }: No
       </ul>
     </section>
   )
-}
+})

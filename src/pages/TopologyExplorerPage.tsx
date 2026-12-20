@@ -1,16 +1,20 @@
-import { useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { Plus, RotateCcw } from 'lucide-react'
 import { CreateNodePanel } from '../components/explorer/CreateNodePanel'
 import { NodeDirectory } from '../components/explorer/NodeDirectory'
 import { NodeInspectorPanel } from '../components/explorer/NodeInspectorPanel'
+import { TopologyGraphSection } from '../components/explorer/TopologyGraphSection'
 import { TopologyToolbar } from '../components/explorer/TopologyToolbar'
-import { CytoscapeGraph } from '../components/graph/CytoscapeGraph'
 import { EmptyState, ErrorState, PageSkeleton } from '../components/ui/StateViews'
+import type { GraphEdge, GraphNode } from '../domain/entities'
 import { useDebouncedValue } from '../hooks/useDebouncedValue'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useToggle } from '../hooks/useToggle'
 import { useEdgesQuery, useNodesQuery } from '../queries/useGraphQueries'
 import { useAppStore } from '../store/useAppStore'
+
+const EMPTY_NODES: GraphNode[] = []
+const EMPTY_EDGES: GraphEdge[] = []
 
 export function TopologyExplorerPage() {
   useDocumentTitle('Topology Explorer')
@@ -27,8 +31,67 @@ export function TopologyExplorerPage() {
   const [searchQuery, setSearchQuery] = useState('')
   const debouncedSearch = useDebouncedValue(searchQuery, 200)
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null)
-  const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null)
-  const newNodeToggle = useToggle(false)
+  const {
+    value: isCreatingNode,
+    toggle: toggleCreateNode,
+    setFalse: closeCreateNode,
+  } = useToggle(false)
+
+  const nodes = nodesQuery.data ?? EMPTY_NODES
+  const edges = edgesQuery.data ?? EMPTY_EDGES
+
+  const nodesById = useMemo(() => new Map(nodes.map((node) => [node.id, node])), [nodes])
+
+  const filteredNodes = useMemo(() => {
+    const normalizedSearch = debouncedSearch.trim().toLowerCase()
+
+    return nodes.filter((node) => {
+      const matchesCategory =
+        selectedCategories.length === 0 || selectedCategories.includes(node.category)
+
+      if (!matchesCategory) return false
+      if (!normalizedSearch) return true
+
+      return (
+        node.label.toLowerCase().includes(normalizedSearch) ||
+        node.description.toLowerCase().includes(normalizedSearch) ||
+        node.aliases.some((alias) => alias.toLowerCase().includes(normalizedSearch))
+      )
+    })
+  }, [nodes, selectedCategories, debouncedSearch])
+
+  const visibleEdgesCount = useMemo(() => {
+    const filteredNodeIds = new Set(filteredNodes.map((node) => node.id))
+    let count = 0
+    for (const edge of edges) {
+      if (filteredNodeIds.has(edge.source) && filteredNodeIds.has(edge.target)) {
+        count += 1
+      }
+    }
+    return count
+  }, [edges, filteredNodes])
+
+  const selectedNode = useMemo(
+    () => (selectedNodeId ? (nodesById.get(selectedNodeId) ?? null) : null),
+    [nodesById, selectedNodeId],
+  )
+
+  const handleResetFilters = useCallback(() => {
+    resetCategoryFilters()
+    setSearchQuery('')
+  }, [resetCategoryFilters])
+
+  const handleCloseInspector = useCallback(() => {
+    setSelectedNodeId(null)
+  }, [])
+
+  const handleNodeCreated = useCallback(
+    (nodeId: string) => {
+      closeCreateNode()
+      setSelectedNodeId(nodeId)
+    },
+    [closeCreateNode],
+  )
 
   if (nodesQuery.isPending || edgesQuery.isPending) {
     return <PageSkeleton />
@@ -50,38 +113,6 @@ export function TopologyExplorerPage() {
     )
   }
 
-  const nodes = nodesQuery.data
-  const edges = edgesQuery.data
-
-  const normalizedSearch = debouncedSearch.trim().toLowerCase()
-  const filteredNodes = nodes.filter((node) => {
-    const matchesCategory =
-      selectedCategories.length === 0 || selectedCategories.includes(node.category)
-
-    if (!matchesCategory) return false
-    if (!normalizedSearch) return true
-
-    return (
-      node.label.toLowerCase().includes(normalizedSearch) ||
-      node.description.toLowerCase().includes(normalizedSearch) ||
-      node.aliases.some((alias) => alias.toLowerCase().includes(normalizedSearch))
-    )
-  })
-
-  const filteredNodeIds = new Set(filteredNodes.map((node) => node.id))
-  const visibleEdges = edges.filter(
-    (edge) => filteredNodeIds.has(edge.source) && filteredNodeIds.has(edge.target),
-  )
-
-  const nodesById = new Map(nodes.map((node) => [node.id, node]))
-  const selectedNode = selectedNodeId ? (nodesById.get(selectedNodeId) ?? null) : null
-  const hoveredNode = hoveredNodeId ? (nodesById.get(hoveredNodeId) ?? null) : null
-
-  const handleResetFilters = () => {
-    resetCategoryFilters()
-    setSearchQuery('')
-  }
-
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -96,8 +127,8 @@ export function TopologyExplorerPage() {
 
         <button
           type="button"
-          aria-expanded={newNodeToggle.value}
-          onClick={newNodeToggle.toggle}
+          aria-expanded={isCreatingNode}
+          onClick={toggleCreateNode}
           className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-700"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
@@ -105,14 +136,8 @@ export function TopologyExplorerPage() {
         </button>
       </div>
 
-      {newNodeToggle.value && (
-        <CreateNodePanel
-          onCreated={(nodeId) => {
-            newNodeToggle.setFalse()
-            setSelectedNodeId(nodeId)
-          }}
-          onCancel={newNodeToggle.setFalse}
-        />
+      {isCreatingNode && (
+        <CreateNodePanel onCreated={handleNodeCreated} onCancel={closeCreateNode} />
       )}
 
       <TopologyToolbar
@@ -140,33 +165,18 @@ export function TopologyExplorerPage() {
             />
           ) : (
             <>
-              <CytoscapeGraph
-                nodes={filteredNodes}
+              <TopologyGraphSection
+                filteredNodes={filteredNodes}
+                totalNodesCount={nodes.length}
                 edges={edges}
+                visibleEdgesCount={visibleEdgesCount}
+                nodesById={nodesById}
                 layout={graphLayout}
                 theme={theme}
                 showEdgeLabels={showEdgeLabels}
                 selectedNodeId={selectedNodeId}
                 onSelectNode={setSelectedNodeId}
-                onHoverNode={setHoveredNodeId}
               />
-
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
-                <span>
-                  Showing{' '}
-                  <strong className="text-slate-900 dark:text-slate-100">
-                    {filteredNodes.length}
-                  </strong>{' '}
-                  of {nodes.length} nodes ·{' '}
-                  <strong className="text-slate-900 dark:text-slate-100">
-                    {visibleEdges.length}
-                  </strong>{' '}
-                  relations
-                </span>
-                <span aria-live="polite" className="truncate font-medium">
-                  {hoveredNode ? `Hovering: ${hoveredNode.label}` : 'Click a node to inspect'}
-                </span>
-              </div>
 
               <NodeDirectory
                 nodes={filteredNodes}
@@ -184,7 +194,7 @@ export function TopologyExplorerPage() {
             nodesById={nodesById}
             edges={edges}
             onSelectNode={setSelectedNodeId}
-            onClose={() => setSelectedNodeId(null)}
+            onClose={handleCloseInspector}
           />
         </div>
       </div>

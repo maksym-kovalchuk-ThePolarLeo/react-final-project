@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { memo, useMemo, useState } from 'react'
 import { BadgeCheck, FileText, Pencil, Pin, PinOff, Trash2 } from 'lucide-react'
 import { Link } from 'react-router'
 import type * as DTO from '../../domain/dtos'
@@ -21,7 +21,7 @@ export interface FactInspectorPanelProps {
   onDeleted: () => void
 }
 
-export function FactInspectorPanel({
+export const FactInspectorPanel = memo(function FactInspectorPanel({
   selectedFact,
   allFacts,
   availableNodes,
@@ -41,6 +41,13 @@ export function FactInspectorPanel({
   const deleteConfirmToggle = useToggle(false)
   const [editServerError, setEditServerError] = useState<string | null>(null)
 
+  const pinnedFacts = useMemo(() => {
+    const factsById = new Map(allFacts.map((fact) => [fact.id, fact]))
+    return pinnedFactIds
+      .map((id) => factsById.get(id))
+      .filter((fact): fact is EvidenceFact => fact !== undefined)
+  }, [allFacts, pinnedFactIds])
+
   const handleTogglePin = (factId: string) => {
     const wasPinned = pinnedFactIds.includes(factId)
     togglePinFact(factId)
@@ -52,11 +59,6 @@ export function FactInspectorPanel({
   }
 
   if (!selectedFact) {
-    const factsById = new Map(allFacts.map((fact) => [fact.id, fact]))
-    const pinnedFacts = pinnedFactIds
-      .map((id) => factsById.get(id))
-      .filter((fact) => fact !== undefined)
-
     return (
       <Inspector className="lg:sticky lg:top-20">
         <Inspector.Header
@@ -310,4 +312,4 @@ export function FactInspectorPanel({
       </Inspector.Actions>
     </Inspector>
   )
-}
+})

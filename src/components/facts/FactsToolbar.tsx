@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { ChevronDown, RotateCcw, Search } from 'lucide-react'
 import type { GraphNode } from '../../domain/entities'
 
@@ -13,7 +14,7 @@ export interface FactsToolbarProps {
   onReset: () => void
 }
 
-export function FactsToolbar({
+export const FactsToolbar = memo(function FactsToolbar({
   searchQuery,
   onSearchChange,
   selectedSource,
@@ -112,4 +113,4 @@ export function FactsToolbar({
       </div>
     </section>
   )
-}
+})
